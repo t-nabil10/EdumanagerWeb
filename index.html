@@ -458,13 +458,13 @@ async function expWork(id){
   if(!L.length){ws.mergeCells('A'+ri+':F'+ri);ws.getCell('A'+ri).value='Aucun élève trouvé pour cette classe';ws.getCell('A'+ri).alignment={horizontal:'center'};ri++}
   else L.forEach(s=>{
     const g=S.grades[id+'_'+s.id],has=g!==undefined;
-    ws.getRow(ri).values=[s.first,s.last,s.cls,cor?'':has?g:'ABS',cor?'':has?r2(g/20*10):'ABS',cor?(has?appr(g,a.type):'ABS'):cmtOf(a,s)];
+    ws.getRow(ri).values=[s.first,s.last,s.cls,has?g:'ABS',has?r2(g/20*10):'ABS',cor?(has?appr(g,a.type):'ABS'):cmtOf(a,s)];
     ws.getRow(ri).getCell(6).alignment={wrapText:true,vertical:'top'};
     ws.getRow(ri).getCell(4).alignment={horizontal:'right'};ws.getRow(ri).getCell(5).alignment={horizontal:'right'};ri++;
   });
   const sr=ri+2,n=L.map(s=>S.grades[id+'_'+s.id]).filter(g=>g!==undefined);
   let st='STATISTIQUES : '+n.length+'/'+L.length+(cor?' cahiers appréciés':' élèves notés');
-  if(n.length&&!cor){const mo=n.reduce((p,x)=>p+x,0)/n.length,lo=Math.min(...n),hi=Math.max(...n);st+=' - Moyenne : '+r2(mo)+'/20 ('+r2(mo/2)+'/10) - Plus basse : '+lo+' ('+r2(lo/2)+'/10) - Plus haute : '+hi+' ('+r2(hi/2)+'/10)'}
+  if(n.length){const mo=n.reduce((p,x)=>p+x,0)/n.length,lo=Math.min(...n),hi=Math.max(...n);st+=' - Moyenne : '+r2(mo)+'/20 ('+r2(mo/2)+'/10) - Plus basse : '+lo+' ('+r2(lo/2)+'/10) - Plus haute : '+hi+' ('+r2(hi/2)+'/10)'}
   ws.mergeCells('A'+sr+':F'+sr);c=ws.getCell('A'+sr);c.value=st;c.font={bold:true};c.alignment={horizontal:'center'};
   for(let i=hr;i<ri;i++)for(let j=1;j<=6;j++)ws.getRow(i).getCell(j).border=box;
   for(let j=1;j<=6;j++)ws.getRow(sr).getCell(j).border=box;
@@ -1059,13 +1059,13 @@ async function pdfWork(id){const J=window.jspdf;if(!J||!J.jsPDF)return toast('G�
   const info=[['Matière',a.subject||'—'],['Classe',a.cls==='toutes'?'Toutes les classes':a.cls],['Type',TN[a.type]],...(a.sem?[['Semestre',a.sem]]:[]),...(SAME.includes(a.type)?[['Date',a.due?dateFr(a.due):'—']]:[['Date donnée',a.given?dateFr(a.given):'—'],['Date de rendu',a.due?dateFr(a.due):'—']]),['Note maximale','20/20']];
   d.setTextColor(0,0,0);d.setFont('helvetica','bold');d.setFontSize(10);let y=35;info.forEach(r=>{d.text(r[0]+' : '+r[1],14,y);y+=6});
   y+=4;d.setFontSize(12);d.text('Résultats des élèves',W/2,y,{align:'center'});d.setFont('helvetica','normal');
-  const rows=L.map(s=>{const g=S.grades[id+'_'+s.id],has=g!==undefined;return[s.first,s.last,s.cls,cor?'':has?g:'ABS',cor?'':has?r2(g/20*10):'ABS',cor?(has?appr(g,a.type):'ABS'):cmtOf(a,s)]});
+  const rows=L.map(s=>{const g=S.grades[id+'_'+s.id],has=g!==undefined;return[s.first,s.last,s.cls,has?g:'ABS',has?r2(g/20*10):'ABS',cor?(has?appr(g,a.type):'ABS'):cmtOf(a,s)]});
   d.autoTable({startY:y+5,head:[['Prénom','Nom','Classe','Note/20','Note/10','Appréciation']],body:L.length?rows:[[{content:'Aucun élève trouvé pour cette classe',colSpan:6,styles:{halign:'center'}}]],theme:'grid',
     styles:{fontSize:9,textColor:[0,0,0],lineColor:[0,0,0],lineWidth:.1,cellPadding:2},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold',halign:'center'},
     columnStyles:{0:{cellWidth:28},1:{cellWidth:28},2:{cellWidth:20},3:{cellWidth:20,halign:'right'},4:{cellWidth:20,halign:'right'}},margin:{left:14,right:14}});
   const n=L.map(s=>S.grades[id+'_'+s.id]).filter(g=>g!==undefined);
   let st='STATISTIQUES : '+n.length+'/'+L.length+(cor?' cahiers appréciés':' élèves notés');
-  if(n.length&&!cor){const mo=n.reduce((p,x)=>p+x,0)/n.length,lo=Math.min(...n),hi=Math.max(...n);st+=' - Moyenne : '+r2(mo)+'/20 ('+r2(mo/2)+'/10) - Plus basse : '+lo+' ('+r2(lo/2)+'/10) - Plus haute : '+hi+' ('+r2(hi/2)+'/10)'}
+  if(n.length){const mo=n.reduce((p,x)=>p+x,0)/n.length,lo=Math.min(...n),hi=Math.max(...n);st+=' - Moyenne : '+r2(mo)+'/20 ('+r2(mo/2)+'/10) - Plus basse : '+lo+' ('+r2(lo/2)+'/10) - Plus haute : '+hi+' ('+r2(hi/2)+'/10)'}
   const lines=d.splitTextToSize(st,W-36),bh=lines.length*5+6;y=d.lastAutoTable.finalY+10;if(y+bh+14+(sp.on?stampH(sp)+6:16)>H){d.addPage();y=20}
   d.setLineWidth(.1);d.setDrawColor(0,0,0);d.rect(14,y-5,W-28,bh);d.setFont('helvetica','bold');d.setFontSize(10);d.text(lines,W/2,y,{align:'center'});
   d.setFont('helvetica','bolditalic');d.text(SIGN,W-14,y+bh+14,{align:'right'});stampAt(d,sp,W-14-d.getTextWidth(SIGN)/2,y+bh+15.5);
